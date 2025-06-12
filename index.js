@@ -27,6 +27,10 @@ async function run() {
 
     const shareMealCollections = client.db('ShareMealDB').collection('ShareMealCollection');
 
+    app.get("/posts", async (req, res) => {
+      const result = await shareMealCollections.find().toArray();
+      res.send(result)
+    })
 
     app.post("/posts", async (req, res) => {
         const newPost = req.body;
