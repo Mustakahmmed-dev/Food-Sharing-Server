@@ -3,7 +3,7 @@ const express = require("express");
 const cors = require("cors");
 const app = express();
 const port = process.env.PORT || 5000;
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 
 // middleware
 app.use(cors());
@@ -26,16 +26,38 @@ async function run() {
     await client.connect();
 
     const shareMealCollections = client.db('ShareMealDB').collection('ShareMealCollection');
+    const requestsCollection = client.db('ShareMealDB').collection('requests');
 
+    // Post data/food
     app.get("/posts", async (req, res) => {
       const result = await shareMealCollections.find().toArray();
       res.send(result)
     })
 
     app.post("/posts", async (req, res) => {
-        const newPost = req.body;
-        const result = await shareMealCollections.insertOne(newPost);
-        res.send(result);
+      const newPost = req.body;
+      const result = await shareMealCollections.insertOne(newPost);
+      res.send(result);
+    })
+
+    // My request data
+
+    app.get("/requests", async(req, res) => {
+      const result = await requestsCollection.find().toArray();
+      res.send(result);
+    })
+
+    app.post("/requests", async (req, res) => {
+      const requestData = req.body;
+      const result = await requestsCollection.insertOne(requestData);
+
+      // Delete from prior available database
+      const deleteResult = await shareMealCollections.deleteOne({ _id: new ObjectId(requestData.foodId) });
+
+      res.send({
+        success: result.insertedId,
+        deleted: deleteResult.deletedCount,
+      });
     })
 
     // Send a ping to confirm a successful connection
@@ -50,9 +72,9 @@ run().catch(console.dir);
 
 
 app.get("/", (req, res) => {
-    res.send("Server is running")
+  res.send("Server is running")
 })
 
 app.listen(port, () => {
-    console.log(`Server is running at ${port}`)
+  console.log(`Server is running at ${port}`)
 })
