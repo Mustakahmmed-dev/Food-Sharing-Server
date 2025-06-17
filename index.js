@@ -34,6 +34,13 @@ async function run() {
       res.send(result)
     })
 
+    app.get('/posts/:id', async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await shareMealCollections.findOne(query);
+      res.send(result);
+    })
+
     app.post("/posts", async (req, res) => {
       const newPost = req.body;
       const result = await shareMealCollections.insertOne(newPost);
@@ -41,8 +48,7 @@ async function run() {
     })
 
     // My request data
-
-    app.get("/requests", async(req, res) => {
+    app.get("/requests", async (req, res) => {
       const result = await requestsCollection.find().toArray();
       res.send(result);
     })
@@ -59,6 +65,23 @@ async function run() {
         deleted: deleteResult.deletedCount,
       });
     })
+
+    // Delete food from database
+    app.delete("/posts/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await shareMealCollections.deleteOne({ _id: new ObjectId(id) });
+      res.send(result);
+    });
+
+    // Update food data
+    app.put("/posts/:id", async (req, res) => {
+      const id = req.params.id;
+      const updatedData = req.body;
+      const filter = { _id: new ObjectId(id) };
+      const updateDoc = { $set: updatedData };
+      const result = await shareMealCollections.updateOne(filter, updateDoc);
+      res.send(result);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
